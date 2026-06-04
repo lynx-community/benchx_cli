@@ -1,0 +1,99 @@
+# Copyright 2024 The Lynx Authors. All rights reserved.
+# Licensed under the Apache License Version 2.0 that can be found in the
+# LICENSE file in the root directory of this source tree.
+
+import("clay/common/config.gni")
+import("config.gni")
+
+group("root") {
+  testonly = true
+  deps = [
+    ":default",
+    ":third_party_base_group",
+    ":third_party_trace_group",
+  ]
+}
+
+group("default") {
+  testonly = true
+  deps = [ "core:lynx_native" ]
+  if (is_android) {
+    deps += [ "platform/android:Android" ]
+  } else if (is_harmony) {
+    deps += [ "platform/harmony" ]
+  } else if (is_ios) {
+    deps += [ "platform/darwin/ios/lynx_service:LynxService" ]
+    deps += [ "platform/darwin/ios/lynx_service_api:LynxServiceAPI_podspec" ]
+    deps += [ "platform/darwin/ios/lynx_devtool:devtool_podspec" ]
+    deps += [ "platform/darwin/ios/lynx_xelement:XElement" ]
+    deps += [ "platform/darwin/ios:iOS" ]
+    deps += [ "devtool/base_devtool/darwin/ios:BaseDevtool_podspec" ]
+  } else if ((is_win || is_mac) && desktop_enable_embedder_layer) {
+    deps += [ "explorer:explorer" ]
+  }
+
+  if (enable_unittests) {
+    deps += [
+      "platform/common:custom_vsync_monitor_unittests",
+      "tools/gn_tools/test:gn_tools_test",
+    ]
+    if (!enable_embedder_lite) {
+      deps += [ "platform/embedder:lynx_vsync_monitor_unittests" ]
+    }
+    if (is_mac || is_linux) {
+      deps += [
+        "platform/harmony/lynx_harmony/src/main/cpp/gesture/testing:harmony_gesture_baseline_unittests_exec",
+        "platform/harmony/lynx_harmony/src/main/cpp/ui/testing:harmony_ui_exposure_unittests_exec",
+      ]
+    }
+    if (is_mac || is_linux || is_win) {
+      deps += [
+        "core/shell/host_script/runtime:host_script_interceptor_unittests_exec",
+      ]
+    }
+  }
+
+  if (is_encoder_ut) {
+    deps += [ "testing/lynx/tasm/codec/encoder:encoder_tests_exec" ]
+  }
+
+  if (enable_clay) {
+    deps += [ "clay:standalone_lib" ]
+  }
+}
+
+group("all") {
+  # lynx core modules
+  deps = [ "core:lynx_core_native" ]
+
+  # testing
+  if (enable_unittests) {
+    testonly = true
+    deps += [ "testing" ]
+  }
+}
+
+group("oliver_group") {
+  deps = [ "oliver" ]
+}
+
+group("third_party_base_group") {
+  deps = []
+  testonly = true
+  if (enable_unittests) {
+    deps += [ "base/src:base_unittests_exec" ]
+  }
+}
+
+group("third_party_trace_group") {
+  deps = []
+  testonly = true
+  if (enable_unittests) {
+    deps += [ "base/trace/native:trace_tests" ]
+  }
+}
+
+group("cli") {
+  deps = ["cli/benchx:benchx_cli"]
+  testonly = true
+}
