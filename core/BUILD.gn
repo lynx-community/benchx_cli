@@ -119,6 +119,10 @@ config("lynx_public_config") {
       defines += [ "JS_ENGINE_TYPE=3" ]
     }
   }
+
+  if (enable_frozen_mode) {
+    defines += [ "LYNX_ENABLE_FROZEN_MODE=true" ]
+  }
 }
 
 config("config") {
