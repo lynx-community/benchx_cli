@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Zhiyuan Hong <faraway.hzy@gmail.com>
+Date: Fri, 24 Jul 2026 10:02:00 +0800
+Subject: [JS] Preserve ExecuteLoadedScript trace slice in lynx-core
+
+
+diff --git a/js_libraries/lynx-core/src/app/app.ts b/js_libraries/lynx-core/src/app/app.ts
+index d0130a0282fed6ffdc2244e97f791e487ed0ff05..6790a17e41c0efe2c17951a21b1c72ba5129724d 100644
+--- a/js_libraries/lynx-core/src/app/app.ts
++++ b/js_libraries/lynx-core/src/app/app.ts
+@@ -586,7 +586,7 @@ export abstract class BaseApp<
+       );
+     }
+     try {
+-      this.lynx.performance.profileStart(TraceEventDef.EXECUTE_LOADED_SCRIPT, {
++      this.lynx.performance._profileStart(TraceEventDef.EXECUTE_LOADED_SCRIPT, {
+         args: { path },
+       });
+       const ret = factory<T>({ tt: this });
+@@ -604,7 +604,7 @@ export abstract class BaseApp<
+ 
+       return ret;
+     } finally {
+-      this.lynx.performance.profileEnd();
++      this.lynx.performance._profileEnd();
+     }
+   }
+ 

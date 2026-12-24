@@ -1,0 +1,110 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Zhiyuan Hong <faraway.hzy@gmail.com>
+Date: Fri, 24 Jul 2026 10:00:00 +0800
+Subject: [Core] Support frozen mode and dummy VSync for benchx_cli
+
+
+diff --git a/core/BUILD.gn b/core/BUILD.gn
+index 972e6c6d572fc0ee264da019aabeed0b7f4889b1..88dd9e2839647066e49ef521bd6b8fd85eb598c3 100644
+--- a/core/BUILD.gn
++++ b/core/BUILD.gn
+@@ -123,6 +123,10 @@ config("lynx_public_config") {
+       defines += [ "JS_ENGINE_TYPE=3" ]
+     }
+   }
++
++  if (enable_frozen_mode) {
++    defines += [ "LYNX_ENABLE_FROZEN_MODE=true" ]
++  }
+ }
+ 
+ config("config") {
+diff --git a/core/base/threading/task_runner_manufactor.cc b/core/base/threading/task_runner_manufactor.cc
+index 3c3b712dd0988f1dd13b2f04bc5790252be66f39..64164480e4f30441f9f4fcb572d2e75b0f21aa38 100644
+--- a/core/base/threading/task_runner_manufactor.cc
++++ b/core/base/threading/task_runner_manufactor.cc
+@@ -461,7 +461,11 @@ fml::Thread TaskRunnerManufactor::CreateJSWorkerThread(
+ 
+ void TaskRunnerManufactor::PostTaskToConcurrentLoop(base::closure task,
+                                                     ConcurrentTaskType type) {
++#if LYNX_ENABLE_FROZEN_MODE
++  base::UIThread::GetRunner()->PostTask(std::move(task));
++#else
+   GetConcurrentLoop(type).PostTask(std::move(task));
++#endif
+ }
+ 
+ bool TaskRunnerManufactor::IsOnConcurrentLoopWorker(ConcurrentTaskType type) {
+diff --git a/core/base/threading/vsync_monitor_default.cc b/core/base/threading/vsync_monitor_default.cc
+index d206ba2a7a909004f427c3fd5a04cc17c77da9a0..f7e275d8ba01168c24be5ba28ddfba5e369f6b99 100644
+--- a/core/base/threading/vsync_monitor_default.cc
++++ b/core/base/threading/vsync_monitor_default.cc
+@@ -9,8 +9,16 @@
+ namespace lynx {
+ namespace base {
+ 
++class VSyncMonitorDummy : public VSyncMonitor {
++ public:
++  VSyncMonitorDummy() = default;
++  ~VSyncMonitorDummy() override = default;
++
++  void RequestVSync() override {};
++};
++
+ std::shared_ptr<VSyncMonitor> VSyncMonitor::Create(bool is_on_ui_thread) {
+-  return nullptr;
++  return std::make_shared<VSyncMonitorDummy>();
+ }
+ 
+ }  // namespace base
+diff --git a/core/runtime/js/jsi/quickjs/quickjs_runtime_wrapper.cc b/core/runtime/js/jsi/quickjs/quickjs_runtime_wrapper.cc
+index cb5c2a869f220e9c5d2a13067a55d1c150efd3f0..69bb8edfee969783ed7c3124067e92e319b626eb 100644
+--- a/core/runtime/js/jsi/quickjs/quickjs_runtime_wrapper.cc
++++ b/core/runtime/js/jsi/quickjs/quickjs_runtime_wrapper.cc
+@@ -210,19 +210,6 @@ void QuickjsRuntimeInstance::InitQuickjsRuntime(bool is_sync,
+   if (is_sync) {
+     AddToIdContainer();
+   }
+-#if LYNX_ENABLE_FROZEN_MODE
+-  // Due to the fact that QuickJS’s GC traverses all objects in a Stop The World
+-  // fashion to try to free the circular objects, it causes extra time
+-  // consumption once QuickJS triggers GC. Currently, the default GC threshold
+-  // of QuickJS is 256 bytes, and even a slight change in the JS Framework may
+-  // cause changes in the GC timing. The impact is that in performance
+-  // degradation tests, some indicators may experience significant fluctuations
+-  // due to changes in the GC timing. To avoid the GC from fluctuating the
+-  // performance, when LYNX_ENABLE_FROZEN_MODE is enabled, set the GC of the JS
+-  // QuickJSRuntime to INT_MAX. In the long run, a reasonable GC threshold needs
+-  // to be set for QuickJS.
+-  LEPUS_SetGCThreshold(rt_, INT_MAX);
+-#endif
+   LOGI("lynx InitQuickjsRuntime success");
+ }
+ 
+diff --git a/core/services/event_report/event_tracker_platform_impl.h b/core/services/event_report/event_tracker_platform_impl.h
+index ad78fc3e6f34e45b5c1de14178c6bdf2d9d3fb1a..4720140519a6e3f4ab35bbfd7492691ef18573a4 100644
+--- a/core/services/event_report/event_tracker_platform_impl.h
++++ b/core/services/event_report/event_tracker_platform_impl.h
+@@ -12,6 +12,7 @@
+ #include <vector>
+ 
+ #include "base/include/fml/thread.h"
++#include "base/threading/task_runner_manufactor.h"
+ #include "core/renderer/utils/lynx_env.h"
+ #include "core/services/event_report/event_tracker.h"
+ 
+@@ -74,10 +75,14 @@ class EventTrackerPlatformImpl {
+   static void ClearCache(int32_t instance_id);
+   // Get Task Runner of report thread.
+   static fml::RefPtr<fml::TaskRunner> GetReportTaskRunner() {
++#if LYNX_ENABLE_FROZEN_MODE
++    return base::UIThread::GetRunner();
++#else
+     static base::NoDestructor<fml::Thread> event_report_thread_t_(
+         fml::Thread::ThreadConfig(
+             kLynxReportThread, fml::Thread::ThreadPriority::NORMAL, nullptr));
+     return event_report_thread_t_->GetTaskRunner();
++#endif
+   }
+ };
+ 

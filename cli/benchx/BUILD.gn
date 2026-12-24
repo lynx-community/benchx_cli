@@ -5,6 +5,33 @@
 import("//core/Lynx.gni")
 import("//testing/test.gni")
 
+config("benchx_include_config") {
+  include_dirs = [
+    "//benchx_cli",
+    "$target_gen_dir",
+  ]
+}
+
+action("gen_lynx_core_headers") {
+  script = "//benchx_cli/tools/gen_lynx_core_headers.py"
+  outputs = [
+    "$target_gen_dir/js_libraries/lynx_core.h",
+    "$target_gen_dir/js_libraries/lynx_core_dev.h",
+  ]
+  args = [
+    "--lynx-root",
+    rebase_path("//", root_build_dir),
+    "--out-dir",
+    rebase_path("$target_gen_dir/js_libraries", root_build_dir),
+  ]
+}
+
+source_set("lynx_core_headers") {
+  public_configs = [ ":benchx_include_config" ]
+  public_deps = [ ":gen_lynx_core_headers" ]
+  sources = get_target_outputs(":gen_lynx_core_headers")
+}
+
 executable("benchx_cli") {
   testonly = true
   sources = [
@@ -15,6 +42,8 @@ executable("benchx_cli") {
     "tasm_platform_invoker_dummy.cc",
   ]
 
+  configs += [ ":benchx_include_config" ]
+
   # build/config defines NVALGRIND for every non-tsan build, which turns the
   # callgrind client requests in performance_apis.cc into no-ops -> the compiler
   # then strips the whole simulation path as dead code and no benchmark regions
@@ -22,8 +51,15 @@ executable("benchx_cli") {
   # CodSpeed callgrind markers survive the optimized (is_debug=false) build.
   cflags = [ "-UNVALGRIND" ]
   deps = [
+    ":lynx_core_headers",
     "//base/src:base_group",
     "//base/trace/native:trace",
+    "//benchx_cli/third_party/argparse",
+    "//benchx_cli/third_party/codspeed-instrument-hooks",
+    # mimalloc overrides the system allocator to cut allocator-induced timing
+    # variance in the CodSpeed benchmarks (e.g. glibc malloc_consolidate spikes
+    # in simulation profiles). Benchmarks only run on Linux/macOS.
+    "//benchx_cli/third_party/mimalloc",
     "//core/event",
     "//core/renderer:tasm",
     "//core/renderer/dom:dom",
@@ -33,13 +69,6 @@ executable("benchx_cli") {
     "//core/services/event_report",
     "//core/shared_data",
     "//core/shell",
-    "//js_libraries/lynx-core",
-    "//third_party/argparse",
-    "//third_party/codspeed-instrument-hooks",
-    # mimalloc overrides the system allocator to cut allocator-induced timing
-    # variance in the CodSpeed benchmarks (e.g. glibc malloc_consolidate spikes
-    # in simulation profiles). Benchmarks only run on Linux/macOS.
-    "//third_party/mimalloc",
     "//third_party/rapidjson",
   ]
 }

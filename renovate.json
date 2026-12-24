@@ -1,0 +1,58 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "dependencyDashboard": {
+    "enabled": false
+  },
+  "labels": ["renovate"],
+  "automerge": true,
+  "platformAutomerge": true,
+  "automergeStrategy": "merge-commit",
+  "baseBranchPatterns": ["develop", "/^release\\//"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/dependencies\\/DEPS$/"],
+      "matchStrings": [
+        "LYNX_BRANCH\\s*=\\s*\"(?<currentValue>[^\"]+)\"\\s*\\nLYNX_COMMIT\\s*=\\s*\"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "depNameTemplate": "lynx-family/lynx",
+      "packageNameTemplate": "https://github.com/lynx-family/lynx.git",
+      "datasourceTemplate": "git-refs"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchBaseBranches": ["/^release\\//"],
+      "matchDatasources": ["!git-refs"],
+      "enabled": false
+    },
+    {
+      "matchDatasources": ["git-refs"],
+      "changelogUrl": "{{{sourceUrl}}}/compare/{{{currentDigest}}}...{{{newDigest}}}",
+      "prBodyNotes": [
+        "Upstream revisions: [{{{currentDigestShort}}}...{{{newDigestShort}}}]({{{sourceUrl}}}/compare/{{{currentDigest}}}...{{{newDigest}}})"
+      ]
+    },
+    {
+      "matchDepNames": ["lynx-family/lynx"],
+      "commitMessagePrefix": "chore(deps):",
+      "commitMessageAction": "roll",
+      "commitMessageTopic": "upstream Lynx ({{{currentValue}}})",
+      "commitMessageExtra": "from {{{currentDigestShort}}} to {{{newDigestShort}}}",
+      "branchTopic": "lynx-{{{currentValue}}}",
+      "postUpgradeTasks": {
+        "commands": [
+          "node .github/scripts/renovate-sync-lynx.cjs"
+        ],
+        "fileFilters": ["patches/**"],
+        "executionMode": "update"
+      }
+    },
+    {
+      "groupName": "github-actions",
+      "groupSlug": "github-actions",
+      "matchManagers": ["github-actions"]
+    }
+  ]
+}

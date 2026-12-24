@@ -1,4 +1,4 @@
-import("../../config.gni")
+import("//config.gni")
 
 config("codspeed_instrument_hooks_public_config") {
   include_dirs = [
@@ -19,6 +19,6 @@ config("codspeed_instrument_hooks_config") {
 
 source_set("codspeed-instrument-hooks") {
   configs += [ ":codspeed_instrument_hooks_config" ]
-  public_configs = [":codspeed_instrument_hooks_public_config"]
+  public_configs = [ ":codspeed_instrument_hooks_public_config" ]
   sources = []
 }

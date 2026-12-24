@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Zhiyuan Hong <faraway.hzy@gmail.com>
+Date: Fri, 24 Jul 2026 10:01:00 +0800
+Subject: [QuickJS] Optimize QuickJS build flags for benchmark
+
+
+diff --git a/third_party/quickjs/BUILD.gn b/third_party/quickjs/BUILD.gn
+index 6366f8c0ed25c9875056004519e4577b2bd6a89f..71d69d8ba913b9612a9350606c1a6db7c456102d 100644
+--- a/third_party/quickjs/BUILD.gn
++++ b/third_party/quickjs/BUILD.gn
+@@ -37,7 +37,7 @@ config("quickjs_private_config") {
+   if (current_os == "linux" && !is_debug) {
+     cflags += [ "-O2" ]
+   } else {
+-    cflags += [ "-Oz" ]
++    cflags += [ "-O2" ]
+   }
+ 
+   # FIXME(): definition controlled by the args
+@@ -66,7 +66,7 @@ config("quickjs_public_config") {
+     "./src/src/interpreter",
+   ]
+   cflags = []
+-  if (is_win || is_mac) {
++  if (is_win) {
+     cflags += [ "-Wno-c99-designator" ]
+   }
+ }
+@@ -212,8 +212,6 @@ source_set("quickjs_source") {
+     #    "src/src/inspector/heapprofiler/take-snapshot.cc",
+     "src/src/gc/collector.cc",
+     "src/src/gc/collector_ms.cc",
+-    "src/src/gc/gc_marking.cc",
+-    "src/src/gc/gc_tracer.cc",
+     "src/src/gc/global-handles.cc",
+     "src/src/gc/logger.cc",
+     "src/src/gc/mem_map.cc",
+@@ -223,6 +221,8 @@ source_set("quickjs_source") {
+     "src/src/gc/qjsvaluevalue-space.cc",
+     "src/src/gc/ros_allocator.cc",
+     "src/src/gc/space.cc",
++    "src/src/gc/gc_marking.cc",
++    "src/src/gc/gc_tracer.cc",
+     "src/src/gc/thread_pool.cc",
+     "src/src/inspector/cpuprofiler/cpu_profiler.cc",
+     "src/src/inspector/cpuprofiler/cpu_profiler.h",

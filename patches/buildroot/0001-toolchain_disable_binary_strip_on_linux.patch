@@ -1,14 +1,11 @@
-From 0842a13b8f3f1bb96722d94a3677260b2b465322 Mon Sep 17 00:00:00 2001
-From: Bot <bot@example.com>
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Zhiyuan Hong <faraway.hzy@gmail.com>
 Date: Wed, 11 Feb 2026 00:17:31 +0800
-Subject: [PATCH 1/2] Disable strip
+Subject: [Toolchain] Disable binary strip on Linux
 
----
- toolchain/linux/BUILD.gn | 10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
 
 diff --git a/toolchain/linux/BUILD.gn b/toolchain/linux/BUILD.gn
-index 37e0869..31bc5fe 100644
+index 37e08691e920f7d981a923fd7ec0f2bfde42349a..31bc5fe962ae68e514c626f3e0f8b12414ee8e59 100644
 --- a/toolchain/linux/BUILD.gn
 +++ b/toolchain/linux/BUILD.gn
 @@ -48,7 +48,7 @@ gcc_toolchain("clang_x86") {
@@ -56,31 +53,3 @@ index 37e0869..31bc5fe 100644
  
    toolchain_cpu = "x64"
    toolchain_os = "linux"
--- 
-2.39.5
-
-
-From 68f375eaacf9c31f9e6db166012fd9f1b0ac3a68 Mon Sep 17 00:00:00 2001
-From: Bot <bot@example.com>
-Date: Wed, 11 Feb 2026 00:32:25 +0800
-Subject: [PATCH 2/2] Enable gc-sections for Linux
-
----
- config/compiler/BUILD.gn | 2 ++
- 1 file changed, 2 insertions(+)
-
-diff --git a/config/compiler/BUILD.gn b/config/compiler/BUILD.gn
-index 855c10a..c38dceb 100644
---- a/config/compiler/BUILD.gn
-+++ b/config/compiler/BUILD.gn
-@@ -416,6 +416,8 @@ config("compiler") {
-   # Linux/Android common flags setup.
-   # ---------------------------------
-   if (is_linux || is_android || is_harmony) {
-+    cflags += ["-ffunction-sections", "-fdata-sections"]
-+    ldflags += ["-Wl,--gc-sections"]
-     cflags += [
-       "-fPIC",
-       "-pipe",  # Use pipes for communicating between sub-processes. Faster.
--- 
-2.39.5

@@ -1,0 +1,9 @@
+habitat_version = "0.3.151"
+
+solutions = [
+    {
+        "name": ".",
+        "deps_file": "dependencies/DEPS",
+        "url": "https://github.com/lynx-community/benchx_cli.git",
+    }
+]

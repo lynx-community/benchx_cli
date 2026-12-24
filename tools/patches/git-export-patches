@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+import argparse
+import sys
+
+from lib import git
+
+
+def main(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(description="Export commits since refs/patches/upstream-head to a patch dir")
+    parser.add_argument("-o", "--output", required=True, help="Output patch directory")
+    parser.add_argument("-n", "--dry-run", action="store_true", help="Check patches are up to date")
+    parser.add_argument("--grep", help="Only export patches matching a keyword")
+    parser.add_argument("patch_range", nargs="?", help="Optional commit range override")
+    args = parser.parse_args(argv)
+    git.export_patches(".", args.output, patch_range=args.patch_range, dry_run=args.dry_run, grep=args.grep)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

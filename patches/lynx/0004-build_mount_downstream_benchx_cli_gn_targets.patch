@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Zhiyuan Hong <faraway.hzy@gmail.com>
+Date: Fri, 24 Jul 2026 10:03:00 +0800
+Subject: [Build] Mount downstream benchx_cli GN targets
+
+
+diff --git a/BUILD.gn b/BUILD.gn
+index 90e80d475888a89b757107577b4130229a312e26..fd123df2c1e9cbfbd504c91a7a6dab6f66f9c881 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -92,3 +92,8 @@ group("third_party_trace_group") {
+     deps += [ "base/trace/native:trace_tests" ]
+   }
+ }
++
++group("cli") {
++  testonly = true
++  deps = [ "//benchx_cli:benchx_cli_all" ]
++}

@@ -1,0 +1,2 @@
+0001-toolchain_disable_binary_strip_on_linux.patch
+0002-compiler_enable_gc-sections_for_linux.patch

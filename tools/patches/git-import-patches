@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+import argparse
+import sys
+
+from lib import git
+from lib.patches import patch_from_dir
+
+
+def main(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(description="Import a patch directory into the current git repo")
+    parser.add_argument("patch_dir", help="Directory containing .patches and *.patch")
+    parser.add_argument("-3", "--3way", action="store_true", dest="threeway", help="Use 3-way merge")
+    args = parser.parse_args(argv)
+    git.import_patches(
+        committer_email="scripts@benchx-cli",
+        committer_name="benchx_cli Scripts",
+        repo=".",
+        patch_data=patch_from_dir(args.patch_dir),
+        threeway=args.threeway,
+    )
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

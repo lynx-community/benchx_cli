@@ -1,0 +1,14 @@
+[
+  {
+    "patch_dir": "patches/lynx",
+    "repo": "lynx"
+  },
+  {
+    "patch_dir": "patches/buildroot",
+    "repo": "lynx/build"
+  },
+  {
+    "patch_dir": "patches/quickjs",
+    "repo": "lynx/third_party/quickjs/src"
+  }
+]

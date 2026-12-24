@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Zhiyuan Hong <faraway.hzy@gmail.com>
+Date: Wed, 11 Feb 2026 00:32:25 +0800
+Subject: [Compiler] Enable gc-sections for Linux
+
+
+diff --git a/config/compiler/BUILD.gn b/config/compiler/BUILD.gn
+index 012d8a93e332e2f2c45a4ae764a6b0769183650b..da63aac0d9ebec8e9b07a3fc169df67cc14b989c 100644
+--- a/config/compiler/BUILD.gn
++++ b/config/compiler/BUILD.gn
+@@ -425,6 +425,8 @@ config("compiler") {
+   # Linux/Android common flags setup.
+   # ---------------------------------
+   if (is_linux || is_android || is_harmony) {
++    cflags += ["-ffunction-sections", "-fdata-sections"]
++    ldflags += ["-Wl,--gc-sections"]
+     cflags += [
+       "-fPIC",
+       "-pipe",  # Use pipes for communicating between sub-processes. Faster.

@@ -1,0 +1,4 @@
+0001-core_support_frozen_mode_and_dummy_vsync_for_benchx_cli.patch
+0002-quickjs_optimize_quickjs_build_flags_for_benchmark.patch
+0003-js_preserve_executeloadedscript_trace_slice_in_lynx-core.patch
+0004-build_mount_downstream_benchx_cli_gn_targets.patch

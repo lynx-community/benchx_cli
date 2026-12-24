@@ -1,0 +1,6 @@
+checker-config:
+  coding-style-checker:
+    ignore-dirs:
+      - '^lynx/'
+      - '^third_party/'
+      - '^out/'

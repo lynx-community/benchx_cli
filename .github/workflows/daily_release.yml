@@ -1,0 +1,153 @@
+name: Daily Release
+
+on:
+  schedule:
+    # Run daily at 00:00 UTC (08:00 Asia/Shanghai)
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Publish a new release even if develop has no new commits since the latest release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: daily-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Plan Daily Release
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.plan.outputs.should_release }}
+      release_tag: ${{ steps.plan.outputs.release_tag }}
+      commit_sha: ${{ steps.plan.outputs.commit_sha }}
+      artifact_run_id: ${{ steps.plan.outputs.artifact_run_id }}
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Determine Release Tag & Verified Artifacts
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_RELEASE: ${{ inputs.force && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force origin
+
+          HEAD_SHA="$(git rev-parse HEAD)"
+          echo "develop HEAD: ${HEAD_SHA}"
+
+          # Match tags compatible with downstream Renovate versioning:
+          # ^benchx_cli-(?<major>\d{4})(?<minor>\d{2})(?<patch>\d{2})(?:(?<build>\d{4}))?$
+          LATEST_TAG="$(gh release list \
+            --repo "${GITHUB_REPOSITORY}" \
+            --exclude-drafts \
+            --exclude-pre-releases \
+            --limit 30 \
+            --json tagName \
+            --jq '[.[] | select(.tagName | test("^benchx_cli-[0-9]{8}([0-9]{4})?$"))][0].tagName // empty')"
+
+          LATEST_SHA=""
+          if [[ -n "${LATEST_TAG}" ]] && git rev-parse -q --verify "refs/tags/${LATEST_TAG}" >/dev/null; then
+            LATEST_SHA="$(git rev-list -n 1 "refs/tags/${LATEST_TAG}")"
+          fi
+          echo "Latest release: ${LATEST_TAG:-<none>} (${LATEST_SHA:-<unknown>})"
+
+          if [[ "${FORCE_RELEASE}" != "true" && -n "${LATEST_SHA}" && "${LATEST_SHA}" == "${HEAD_SHA}" ]]; then
+            echo "No new commits on develop since ${LATEST_TAG} (${LATEST_SHA}); skipping daily release."
+            echo "should_release=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          # Primary daily format: benchx_cli-YYYYMMDD; fallback on same-day re-run: benchx_cli-YYYYMMDDHHMM
+          RELEASE_TAG="benchx_cli-$(TZ=Asia/Shanghai date +%Y%m%d)"
+          if git rev-parse -q --verify "refs/tags/${RELEASE_TAG}" >/dev/null; then
+            RELEASE_TAG="benchx_cli-$(TZ=Asia/Shanghai date +%Y%m%d%H%M)"
+          fi
+          if git rev-parse -q --verify "refs/tags/${RELEASE_TAG}" >/dev/null; then
+            echo "Error: Tag ${RELEASE_TAG} already exists; wait a minute before retrying." >&2
+            exit 1
+          fi
+
+          # Reuse verified Linux + Darwin artifacts already built by Benchx CLI Publish for HEAD_SHA when available
+          CANDIDATE_RUNS="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/benchx_cli_publish.yml/runs?head_sha=${HEAD_SHA}&status=completed&per_page=20" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success") | .id] | .[]' || true)"
+          ARTIFACT_RUN_ID=""
+          for rid in ${CANDIDATE_RUNS}; do
+            COUNT="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${rid}/artifacts" \
+              --jq '[.artifacts[] | select(.expired == false and (.name == "build-artifact-Linux-x86_64" or .name == "build-artifact-Darwin-arm64")) | .name] | unique | length')"
+            if [[ "${COUNT}" == "2" ]]; then
+              ARTIFACT_RUN_ID="${rid}"
+              break
+            fi
+          done
+
+          if [[ -n "${ARTIFACT_RUN_ID}" ]]; then
+            echo "Found verified Benchx CLI Publish artifacts for ${HEAD_SHA} in run ${ARTIFACT_RUN_ID}"
+          else
+            echo "No cached artifacts found for ${HEAD_SHA}; will build from source via Benchx CLI Publish"
+          fi
+
+          echo "Planned release: ${RELEASE_TAG} -> ${HEAD_SHA}"
+          {
+            echo "should_release=true"
+            echo "release_tag=${RELEASE_TAG}"
+            echo "commit_sha=${HEAD_SHA}"
+            echo "artifact_run_id=${ARTIFACT_RUN_ID}"
+          } >> "${GITHUB_OUTPUT}"
+
+  publish_cached:
+    name: Publish Verified Release
+    needs: prepare
+    if: needs.prepare.outputs.should_release == 'true' && needs.prepare.outputs.artifact_run_id != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Verified Build Artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ needs.prepare.outputs.artifact_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts_raw artifacts
+          gh run download "${RUN_ID}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            -n build-artifact-Linux-x86_64 \
+            -n build-artifact-Darwin-arm64 \
+            -D artifacts_raw
+
+          cp artifacts_raw/build-artifact-Linux-x86_64/benchx_cli_Linux_x86_64.tar.gz artifacts/
+          cp artifacts_raw/build-artifact-Darwin-arm64/benchx_cli_Darwin_arm64.tar.gz artifacts/
+
+          for archive in artifacts/benchx_cli_Linux_x86_64.tar.gz artifacts/benchx_cli_Darwin_arm64.tar.gz; do
+            test -s "${archive}"
+            tar -tzf "${archive}" | grep -qx "benchx_cli"
+          done
+          ls -lh artifacts/
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.release_tag }}
+          target_commitish: ${{ needs.prepare.outputs.commit_sha }}
+          generate_release_notes: true
+          files: artifacts/*
+
+  build_and_publish:
+    name: Build & Publish (Fallback)
+    needs: prepare
+    if: needs.prepare.outputs.should_release == 'true' && needs.prepare.outputs.artifact_run_id == ''
+    uses: ./.github/workflows/benchx_cli_publish.yml
+    with:
+      commit_ref: ${{ needs.prepare.outputs.commit_sha }}
+      release_tag: ${{ needs.prepare.outputs.release_tag }}
