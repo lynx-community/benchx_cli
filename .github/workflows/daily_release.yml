@@ -31,7 +31,7 @@ jobs:
       artifact_run_id: ${{ steps.plan.outputs.artifact_run_id }}
     steps:
       - name: Checkout develop
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: develop
           fetch-depth: 0
@@ -136,7 +136,7 @@ jobs:
           ls -lh artifacts/
 
       - name: Publish Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.release_tag }}
           target_commitish: ${{ needs.prepare.outputs.commit_sha }}
