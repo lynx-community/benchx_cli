@@ -5,10 +5,10 @@ Subject: [JS] Preserve ExecuteLoadedScript trace slice in lynx-core
 
 
 diff --git a/js_libraries/lynx-core/src/app/app.ts b/js_libraries/lynx-core/src/app/app.ts
-index d0130a0282fed6ffdc2244e97f791e487ed0ff05..6790a17e41c0efe2c17951a21b1c72ba5129724d 100644
+index 062284d79d0caafab8adac1e86619b0338cd6eff..145cde2b215d6dbdf080be0b5d2cb0fb5481fca9 100644
 --- a/js_libraries/lynx-core/src/app/app.ts
 +++ b/js_libraries/lynx-core/src/app/app.ts
-@@ -586,7 +586,7 @@ export abstract class BaseApp<
+@@ -581,7 +581,7 @@ export abstract class BaseApp<
        );
      }
      try {
@@ -17,7 +17,7 @@ index d0130a0282fed6ffdc2244e97f791e487ed0ff05..6790a17e41c0efe2c17951a21b1c72ba
          args: { path },
        });
        const ret = factory<T>({ tt: this });
-@@ -604,7 +604,7 @@ export abstract class BaseApp<
+@@ -599,7 +599,7 @@ export abstract class BaseApp<
  
        return ret;
      } finally {
