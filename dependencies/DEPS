@@ -2,7 +2,7 @@
 # Automatically rolled by Renovate (renovate.json + .github/scripts/renovate-sync-lynx.cjs);
 # run python3 tools/prepare_build_env.py after updating manually.
 LYNX_BRANCH = "develop"
-LYNX_COMMIT = "efcad1ae9d18fc2f773763b7090826d943290bbb"
+LYNX_COMMIT = "e008752af843044ee7bf0b6a11e1d72c121027d2"
 
 deps = {
     "lynx": {
