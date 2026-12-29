@@ -5,7 +5,7 @@ Subject: [Core] Support frozen mode and dummy VSync for benchx_cli
 
 
 diff --git a/core/BUILD.gn b/core/BUILD.gn
-index 972e6c6d572fc0ee264da019aabeed0b7f4889b1..88dd9e2839647066e49ef521bd6b8fd85eb598c3 100644
+index 79646709c564d4f25b53ee7231b50a4f85ec6f94..95474cccf03748ec16a14c500a80e493c01f88a7 100644
 --- a/core/BUILD.gn
 +++ b/core/BUILD.gn
 @@ -123,6 +123,10 @@ config("lynx_public_config") {
